@@ -1,0 +1,15 @@
+[package]
+name = "sync-theme-wallpaper"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "Sync-ThemeWallpaper"
+path = "Sync-ThemeWallpaper.rs"
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = "symbols"

@@ -1,0 +1,16 @@
+/local/
+/target/
+/dist/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.log
+*.tmp
+*.bak
+/ThemeWallpaperSync.xml
+/config.toml
+/.vscode/
+/.idea/
+Thumbs.db
+Desktop.ini
