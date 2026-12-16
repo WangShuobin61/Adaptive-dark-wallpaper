@@ -1,0 +1,24 @@
+[package]
+build = "../../assets/build.rs"
+name = "adc-gui"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "AutomaticDarkColor"
+path = "src/main.rs"
+
+[dependencies]
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", default-features = false }
+adc-engine.workspace = true
+adc-core.workspace = true
+chrono.workspace = true
+windows-sys = { workspace = true, features = ["Win32_Globalization", "Win32_System_Diagnostics_ToolHelp"] }
+rfd = "0.15"
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
+
+unicode-segmentation = "1"
+windows = { version = "0.62.2", features = ["Devices_Geolocation", "Foundation"] }

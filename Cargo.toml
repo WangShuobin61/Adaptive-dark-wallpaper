@@ -1,15 +1,29 @@
-[package]
-name = "sync-theme-wallpaper"
-version = "0.1.0"
+[workspace]
+members = ["crates/core", "crates/lite", "crates/engine", "crates/gui"]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
 edition = "2021"
+license = "MIT"
 publish = false
 
-[[bin]]
-name = "Sync-ThemeWallpaper"
-path = "Sync-ThemeWallpaper.rs"
+[workspace.dependencies]
+adc-core = { path = "crates/core" }
+adc-engine = { path = "crates/engine" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation", "Win32_System_Registry", "Win32_System_Threading",
+    "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader",
+    "Win32_Storage_FileSystem", "Win32_System_SystemInformation",
+] }
 
 [profile.release]
 opt-level = "s"
+strip = true
 panic = "abort"
+
+[profile.worker]
+inherits = "release"
 lto = true
-strip = "symbols"
+codegen-units = 1

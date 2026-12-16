@@ -1,0 +1,19 @@
+[package]
+build = "../../assets/build.rs"
+name = "adc-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "AutomaticDarkColor-Worker"
+path = "src/main.rs"
+
+[dependencies]
+adc-core.workspace = true
+chrono.workspace = true
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+sunrise = "1"
+windows-sys = { workspace = true, features = ["Win32_UI_Shell", "Win32_Graphics_Gdi"] }

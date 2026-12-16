@@ -14,3 +14,7 @@
 /.idea/
 Thumbs.db
 Desktop.ini
+
+/portable.flag
+/config.status
+__pycache__/

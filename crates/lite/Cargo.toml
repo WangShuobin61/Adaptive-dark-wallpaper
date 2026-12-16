@@ -1,0 +1,14 @@
+[package]
+build = "../../assets/build.rs"
+name = "adc-lite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "Sync-ThemeWallpaper"
+path = "src/main.rs"
+
+[dependencies]
+adc-core.workspace = true
