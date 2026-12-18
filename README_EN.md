@@ -10,7 +10,13 @@ AutomaticDarkColor is an event-driven Windows x64 utility for matching desktop p
 
 **Choose Full to schedule Windows themes and wallpapers together.** Choose Lite if you already switch the system theme manually or through a tool such as PowerToys Light Switch. Both editions run without PowerToys.
 
-[Download Full 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) · [Download Lite 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) · [Release notes and checksums](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases)
+| Windows x64 · 1.0.0 | GitHub | Gitee |
+| --- | --- | --- |
+| Full | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) |
+| Lite | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
+| Release notes and SHA-256 | [GitHub Releases](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases) | [Gitee Releases](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases) |
+
+Both hosts carry identical ZIP files and `SHA256SUMS.txt`. Choose either host.
 
 | Feature | Full | Lite |
 | --- | --- | --- |

@@ -14,7 +14,13 @@ Rust · GPUI · Windows x64 · MIT
 
 **想让 Windows 自己按日出日落切换主题，选 Full。** 已在用 PowerToys Light Switch，或习惯手动切换系统主题，只想让壁纸跟着换，选 Lite。两个版本都可独立运行，无需安装 PowerToys。
 
-[下载 Full 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) · [下载 Lite 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) · [发布说明与校验值](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases)
+| Windows x64 · 1.0.0 | GitHub | Gitee 国内下载 |
+| --- | --- | --- |
+| Full 完整版 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) |
+| Lite 极简版 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
+| 发行说明与 SHA-256 | [GitHub Releases](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases) | [Gitee Releases](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases) |
+
+同一版本在两个平台使用相同的 ZIP 和 `SHA256SUMS.txt`，任选一处下载即可。
 
 | 功能 | Full 完整版 | Lite 极简版 |
 | --- | --- | --- |

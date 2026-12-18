@@ -18,3 +18,7 @@ The optional Enter-Dev.ps1 is a convenience for the original developer's project
 Test changes with both system modes and both languages. Verify that switching system appearance updates the wallpaper, application-only appearance changes do not wake a redundant wallpaper write, closing the UI leaves a single worker, and temporary overrides expire. Exercise both startup registration and rollback in an isolated test account. Avoid running test instances over a personal login task.
 
 Do not commit task exports, binaries, custom wallpapers, paths, coordinates or diagnostic output. Include the Windows build, reproduction steps and a minimal redacted configuration when reporting issues.
+
+## Stable releases
+
+Publish Full and Lite to both GitHub and Gitee using the same two ZIPs and checksum manifest. See the [release checklist](docs/releases.md). Run `python -B scripts/test_release.py` for offline tests. Use `python scripts/Release.py X.Y.Z --dir dist/published-X.Y.Z` to verify both hosts. Add `--publish` to create missing releases and upload missing assets with GitHub CLI and the Gitee API.
