@@ -1,0 +1,21 @@
+version = 1
+language = "auto"
+mode = "follow"
+system = true
+apps = true
+wallpaper = true
+tray = false
+manual_light = true
+day_time = 420
+night_time = 1140
+latitude = 31.2304
+longitude = 121.4737
+city = "Shanghai"
+day_offset = 0
+night_offset = 0
+active = 0
+
+[[profiles]]
+name = "Windows"
+light = 'C:\Windows\Web\Wallpaper\Windows\img0.jpg'
+dark = 'C:\Windows\Web\Wallpaper\Windows\img19.jpg'

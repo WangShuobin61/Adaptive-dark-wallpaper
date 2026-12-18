@@ -1,39 +1,74 @@
-# Windows 深浅色壁纸同步
+# AutomaticDarkColor
 
-`Sync-ThemeWallpaper.exe` 由登录任务 `\AutomaticDarkColor\ThemeWallpaperSync` 启动。日常使用只需要这个程序和两张壁纸。PowerToys Light Switch 负责按日出日落切换系统模式，手动切换系统模式也能触发换图。
+[English](README_EN.md) · [配置参考](docs/configuration.md) · [开发与测试](CONTRIBUTING.md) · [更新记录](CHANGELOG.md)
 
-程序启动时同步一次，随后等待 Windows 注册表变更通知。它读取当前用户的 `Themes\Personalize\SystemUsesLightTheme`，仅在系统模式改变时换图。单独切换应用模式不会换图。正常运行时没有定时轮询，读取设置、注册监听或换图失败时会在 10 秒后重试。
+让 Windows 的系统主题、应用外观和桌面壁纸一起切换。可按日出日落或指定时间自动运行，也可以只让壁纸跟随系统。
 
-## 文件
+Rust · GPUI · Windows x64 · MIT
 
-- `Sync-ThemeWallpaper.rs` 是完整 Rust 源码，仅使用标准库和 Windows API。
-- `Cargo.toml` 指定源码路径和发布版编译选项。
-- `ThemeWallpaperSync.xml` 是本机 Rust 版登录任务的导出备份，包含本机账户标识与绝对路径。分享源码时可只分享 `.rs` 和 `Cargo.toml`。
-- `Sync-ThemeWallpaper.ps1` 是原 PowerShell 版本的备份。请避免和 Rust 版同时运行。
+| 常规 | 壁纸方案 | 日出日落 |
+| --- | --- | --- |
+| ![常规](docs/screenshots/general.jpg) | ![壁纸](docs/screenshots/pictures.jpg) | ![计划](docs/screenshots/schedule.jpg) |
 
-## 更换壁纸
+## 选择版本
 
-在任务计划程序里打开上述任务，编辑“操作”中的参数。保留双引号，将对应文件替换为图片的绝对路径。默认参数如下。
+| | Full 完整版 | Lite 极简版 |
+| --- | --- | --- |
+| 适用场景 | 一个工具管理主题和壁纸 | 已有系统主题切换方案，只需同步图片 |
+| 调度 | 日出日落、固定时间、手动、跟随 Windows | 跟随 Windows 系统模式 |
+| 设置方式 | 中英文 GPUI 窗口，文件拖放，多套方案 | 两个可选的绝对路径参数 |
+| 常驻程序 | `AutomaticDarkColor-Worker.exe` | `Sync-ThemeWallpaper.exe` |
+| 登录启动 | 常规页开关 | 可选安装脚本 |
+| PowerToys | 无需安装 | 无需安装 |
 
-```text
--LightWallpaper "C:\WINDOWS\Web\Wallpaper\Windows\img0.jpg" -DarkWallpaper "C:\WINDOWS\Web\Wallpaper\Windows\img19.jpg"
-```
+从项目的 Releases 下载对应的 Windows x64 ZIP，解压到准备长期保留的位置。自行构建的成品位于 `dist/Full` 和 `dist/Lite`。Windows 自带壁纸从本机读取，发行包不包含这些图片。
 
-保存后结束并重新运行该任务，新参数即可生效。
+## 完整版上手
 
-## 重新编译
+1. 保持两个 EXE 在同一目录，打开 **AutomaticDarkColor.exe**。首次打开默认跟随 Windows，不会立即改动桌面。
+2. 在 **壁纸** 页点击或拖放 JPG、PNG、BMP 图片。可以新建多套方案，用左右箭头选择。
+3. 在 **计划** 页选择 **日出日落**，到 **位置** 页选择城市、输入经纬度，或主动请求一次 Windows 定位。也可以选 **定时** 并填写两个 24 小时时间。
+4. 在 **常规** 页选择要控制的系统主题、应用主题和桌面壁纸。点击 **应用** 启动或更新当前后台。**仅保存** 会写入下次启动使用的配置。
+5. 如需每次登录运行，保存后开启 **登录时自动启动完整版**。登录任务单独管理。关闭设置窗口会释放图形界面，后台继续同步。
 
-只有重新编译才需要 Windows Rust 工具链和对应的链接器。原程序使用 Rust 1.100.1，目标为 `x86_64-pc-windows-gnu`。在此目录打开 PowerShell，使用 Cargo 编译。
+要临时指定外观，在计划页选好保持时长，再选浅色或深色并应用。选 **恢复计划** 后再次应用即可提前结束。固定时间和太阳计划也会尊重外部系统主题切换，直到下一次计划。
+
+已有 PowerToys Light Switch 或其他自动主题工具时，建议使用跟随系统，或自行关闭重复调度。应用不会更改 PowerToys 设置。
+
+### 从 Lite 切换到 Full
+
+两个版本共用单实例锁。Full 识别到正在运行的 Lite 登录任务时，先询问是否暂停本次运行。启用 Full 登录启动会单独请求确认，并停用已识别的 Lite 任务。关闭 Full 登录启动时会恢复之前被它停用的 Lite 任务。手动启动的 Lite 需要先自行退出。
+
+## 极简版上手
+
+双击 `Sync-ThemeWallpaper.exe` 使用系统自带的 img0.jpg 和 img19.jpg。自定义路径可在 PowerShell 中指定。
 
 ```powershell
-cargo build --release --offline
+.\Sync-ThemeWallpaper.exe -LightWallpaper 'D:\Pictures\Day.jpg' -DarkWallpaper 'D:\Pictures\Night.jpg'
 ```
 
-默认生成 `target\release\Sync-ThemeWallpaper.exe`。也可以直接使用 rustc 编译到单独的目录。
+要登录时启动，请先退出手动启动的实例，在解压目录运行以下命令。可附加 `-Preview` 只检查路径和参数。
 
 ```powershell
-New-Item -ItemType Directory -Force -Path .\build | Out-Null
-rustc --edition=2021 --crate-name theme_wallpaper_sync -C opt-level=s -C panic=abort -C lto -C strip=symbols .\Sync-ThemeWallpaper.rs -o .\build\Sync-ThemeWallpaper.exe
+.\Install.ps1 -LightWallpaper 'D:\Pictures\Day.jpg' -DarkWallpaper 'D:\Pictures\Night.jpg'
 ```
 
-这两种命令都保留目录中的在用版本。要启用新版本，先在任务计划程序中结束任务，备份原程序，用新程序替换同名文件，然后重新运行任务。
+已有同一路径的任务可用 `-Update` 更换参数。任务名为 `\AutomaticDarkColor\ThemeWallpaperSync`。Lite 读取系统模式，单独切换应用模式不会换图。
+
+## 配置与隐私
+
+- 默认配置在 `%LOCALAPPDATA%\AutomaticDarkColor\config.toml`。可在首次打开前于程序旁创建空文件 `portable.flag` 使用便携配置。
+- 设置通过本机 TOML 保存，城市查询和日出日落计算离线运行。使用系统定位时由 Windows 提供位置。无账号、遥测或后台更新请求。
+- 导出配置包含本机路径和坐标。公开问题报告前请删除这些信息。
+- 支持统一静态壁纸。多屏独立图片、Windows 聚焦和幻灯片可能与同步冲突。应用会替换当前静态壁纸，请先留存原图。
+- [运行机制和实测数据](docs/architecture.md) · [详细选项](docs/configuration.md)
+
+## 停止与卸载
+
+完整版先关闭登录启动，再到 **更多** 页停止同步后台，退出窗口后删除解压目录。如需清除配置，再删除个人配置文件夹。Lite 版在原解压目录执行 `.\Uninstall.ps1`，再删除文件。卸载保留桌面当前主题和图片。
+
+## 构建
+
+使用有 MSVC、Windows SDK 和稳定版 Rust 的 x64 开发者 PowerShell，安装 Python 3.11+ 用于生成第三方声明。运行 `.\scripts\Build.ps1`，只构建极简版可加 `-LiteOnly`。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+项目代码使用 [MIT](LICENSE)。输入组件改编自 [GPUI](https://github.com/zed-industries/gpui) 的 Apache-2.0 示例，详见 [许可](licenses/GPUI-APACHE.txt)。发布包内附第三方声明。
