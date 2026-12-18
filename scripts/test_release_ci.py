@@ -19,6 +19,31 @@ class WorkflowTests(unittest.TestCase):
                         path=".github/workflows/windows.yml",
                         head_branch="v1.2.3", head_sha="a" * 40)
 
+    @patch.object(ci.rel, "command")
+    def test_edition_selection(self, command):
+        for line, only in [('version.workspace = true', False), ('version = "1.2.3"', False),
+                           ('version = "1.0.0"', True)]:
+            command.return_value = "[package]\n" + line
+            self.assertEqual(ci.full_only("1.2.3", "HEAD"), only)
+
+    def test_full_archive_requires_explicit_single_edition(self):
+        package = io.BytesIO()
+        with ZipFile(package, "w") as zip_file:
+            zip_file.writestr("AutomaticDarkColor.exe", b"sample")
+        name = "AutomaticDarkColor-v1.2.3-windows-x64.zip"
+        checksum = hashlib.sha256(package.getvalue()).hexdigest()
+        artifact = io.BytesIO()
+        with ZipFile(artifact, "w") as zip_file:
+            zip_file.writestr(name, package.getvalue())
+            zip_file.writestr(ci.rel.SUMS, checksum + "  " + name)
+        data = artifact.getvalue()
+        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+        with tempfile.TemporaryDirectory() as temp, patch.object(ci, "DIST", Path(temp)):
+            with self.assertRaisesRegex(ValueError, "contents"):
+                ci.stage(data, digest, "1.2.3")
+            ci.stage(data, digest, "1.2.3", True)
+            self.assertEqual(list(ci.rel.packages("1.2.3", ci.DIST, True)), ["v1.2.3"])
+
     def test_accept_stable_tag(self):
         self.assertEqual(ci.validate_run(self.run), ("1.2.3", self.run["head_sha"]))
 
@@ -48,7 +73,7 @@ class WorkflowTests(unittest.TestCase):
     @patch.object(ci.rel, "packages", return_value={})
     def test_retargeted_tag(self, packages, common_commit, publish):
         with tempfile.TemporaryDirectory() as temp, patch.object(ci, "DIST", Path(temp)):
-            (ci.DIST / "source.json").write_text(json.dumps(["1.2.3", "a" * 40]))
+            (ci.DIST / "source.json").write_text(json.dumps(["1.2.3", "a" * 40, False]))
             with self.assertRaisesRegex(ValueError, "exact Windows build"):
                 ci.publish()
         publish.assert_not_called()

@@ -11,12 +11,13 @@ name = "AutomaticDarkColor"
 path = "src/main.rs"
 
 [dependencies]
+raw-window-handle = "0.6.2"
 gpui = "=0.3.0"
 gpui_platform = { version = "=0.3.0", default-features = false }
 adc-engine.workspace = true
 adc-core.workspace = true
 chrono.workspace = true
-windows-sys = { workspace = true, features = ["Win32_Globalization", "Win32_System_Diagnostics_ToolHelp"] }
+windows-sys = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_Globalization", "Win32_System_Diagnostics_ToolHelp"] }
 rfd = "0.15"
 image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png"] }
 

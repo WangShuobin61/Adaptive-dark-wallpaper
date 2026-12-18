@@ -1,19 +1,21 @@
 # AutomaticDarkColor
 
-[简体中文](README.md) · [Build and test](CONTRIBUTING.md)
+[简体中文](README.md) · [Build and test](CONTRIBUTING.md) · [Changelog](changelog/README.md)
 
 AutomaticDarkColor is an event-driven Windows x64 utility for matching desktop pictures and appearance to daylight, a fixed schedule or the Windows system theme. No PowerToys installation is required.
 
-![Compact GPUI picture settings](docs/screenshots/pictures.jpg)
+![Compact GPUI picture settings](docs/screenshots/pictures.png)
+
+Select a picture pair to bring it to the top of page one. Click **Apply** to activate it. Open **About → History** to browse changes, or use **View** to read the bundled license and component notices.
 
 ## Choose an edition
 
 **Choose Full to schedule Windows themes and wallpapers together.** Choose Lite if you already switch the system theme manually or through a tool such as PowerToys Light Switch. Both editions run without PowerToys.
 
-| Windows x64 · 1.0.0 | GitHub | Gitee |
+| Windows x64 | GitHub | Gitee |
 | --- | --- | --- |
-| Full | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) |
-| Lite | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
+| Full 1.1.0 | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.1.0/AutomaticDarkColor-v1.1.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.1.0/AutomaticDarkColor-v1.1.0-windows-x64.zip) |
+| Lite 1.0.0 | [Download ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [Download ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
 | Release notes and SHA-256 | [GitHub Releases](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases) | [Gitee Releases](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases) |
 
 Both hosts carry identical ZIP files and `SHA256SUMS.txt`. Choose either host.
@@ -27,7 +29,7 @@ Both hosts carry identical ZIP files and `SHA256SUMS.txt`. Choose either host.
 | Fixed times | Two local times, including schedules across midnight | No built-in schedule |
 | Manual override | Until next switch, 30 minutes, 1 hour, 2 hours or indefinitely | Follows manual system theme changes |
 | Static pictures | JPG, PNG and BMP with previews, file picker and drag and drop | JPG, PNG and BMP via two path arguments |
-| Wallpaper profiles | Up to 50 named pairs | One pair per launch |
+| Wallpaper profiles | Up to 50 pairs, five per page, current pair first | One pair per launch |
 | Settings and tray | Chinese and English GPUI window, optional tray icon | No settings window or tray icon |
 | Configuration | TOML, import, export, backup and portable mode | Command line or task arguments |
 | Sign-in | Toggle in General | Included scripts to install, update and remove the task |
@@ -36,7 +38,7 @@ Both hosts carry identical ZIP files and `SHA256SUMS.txt`. Choose either host.
 
 Only one worker can run at a time. In Windows mode, changing just the app theme leaves the wallpaper alone. Both editions use one static wallpaper across displays and read the default pictures from Windows.
 
-## Resource usage
+## Resource usage (1.0.0 measurements)
 
 | Windows x64 sample | Full | Lite |
 | --- | ---: | ---: |
@@ -54,7 +56,7 @@ These are brief development measurements. The 0 ms result means no measurable in
 
 Keep both executables together. Launch **AutomaticDarkColor.exe** and choose pictures on the Pictures tab. Select Sun cycle, Fixed time, Manual, or Windows on Schedule. Pick a city, enter coordinates, or request Windows location on Location. Solar times use the system time zone.
 
-General controls which targets change. **Save only** writes configuration for the next launch. **Apply** starts or reloads the worker. Enable sign-in separately after saving. Closing the window releases the UI. Open the application again to adjust settings or stop the worker under More.
+General controls which targets change. **Save only** writes configuration for the next launch. **Apply** starts or reloads the worker. Enable sign-in separately after saving. Closing the window releases the UI. Open the application again to adjust settings or stop the worker under About.
 
 To override a schedule, select a duration and light or dark, then apply. Use Resume and Apply to return early. Avoid running two independent theme schedulers. Windows mode works with existing tools such as PowerToys Light Switch.
 
@@ -72,7 +74,7 @@ Pass `-Preview` to inspect the command or `-Update` to change an existing instal
 
 ## Removing
 
-Full and Lite share a single-instance lock. Disable Full auto-start first to restore a previously disabled Lite task. Stop the Full worker in More and close the window. Use `.\Uninstall.ps1` from the Lite directory to remove the Lite task. Delete the extracted files when done. Your last desktop appearance stays in place.
+Full and Lite share a single-instance lock. Disable Full auto-start first to restore a previously disabled Lite task. Stop the Full worker in About and close the window. Use `.\Uninstall.ps1` from the Lite directory to remove the Lite task. Delete the extracted files when done. Your last desktop appearance stays in place.
 
 ## Requirements and licensing
 

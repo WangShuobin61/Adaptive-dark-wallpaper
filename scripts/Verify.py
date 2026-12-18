@@ -43,5 +43,5 @@ for line in (dist / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines():
                            for p in (os.fspath(private), private.as_posix())):
                         raise SystemExit(f"Local path in {filename}")
     print(f"{name} OK ({path.stat().st_size} bytes)")
-if found != ({"Lite"} if "--lite" in sys.argv else set(expected)):
+if found != ({"Lite"} if "--lite" in sys.argv else {"Full"} if "--full" in sys.argv else set(expected)):
     raise SystemExit("Missing release")

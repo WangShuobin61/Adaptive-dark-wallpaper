@@ -110,6 +110,7 @@ impl Ui<'_, '_> {
         d.id(("action", i))
             .cursor_pointer()
             .hover(move |v| v.bg(rgb(p.hover)))
+            .active(|v| v.opacity(0.70))
             .on_click(self.cx.listener(move |s, _, w, cx| s.perform(a, w, cx)))
     }
     fn btn(&self, label: impl Into<SharedString>, a: Cmd, selected: bool) -> Stateful<Div> {
@@ -132,6 +133,12 @@ impl Ui<'_, '_> {
     }
     fn toggle(&self, txt: &'static str, v: bool, a: Cmd) -> Stateful<Div> {
         let p = self.p;
+        let m = &self.s.motion;
+        let t = if matches!((m.action,a),(Some(Cmd::Toggle(i)),Cmd::Toggle(j)) if i==j) {
+            m.progress
+        } else {
+            1.
+        };
         self.clickable(
             row()
                 .w_full()
@@ -146,7 +153,7 @@ impl Ui<'_, '_> {
                         .px(px(4.))
                         .rounded_full()
                         .bg(rgb(if v { p.accent } else { p.stroke }))
-                        .when(v, |d| d.justify_end())
+                        .pl(px(4. + 13. * if v { t } else { 1. - t }))
                         .child(div().size(px(12.)).rounded_full().bg(rgb(if v {
                             p.ink
                         } else {
@@ -182,7 +189,11 @@ impl Ui<'_, '_> {
                 .child(
                     div()
                         .h(px(3.))
-                        .w(px(26.))
+                        .w(px(if matches!(self.s.motion.action, Some(Cmd::Nav(_))) {
+                            8. + 18. * self.s.motion.progress
+                        } else {
+                            26.
+                        }))
                         .rounded_full()
                         .when(selected, |d| d.bg(rgb(p.accent))),
                 );
@@ -302,7 +313,7 @@ impl Ui<'_, '_> {
         let c = &self.s.cfg;
         let prof = &c.profiles[c.active];
         let path = if day { &prof.light } else { &prof.dark };
-        let image = if let Some(pic) = &self.s.thumbs[day as usize] {
+        let image = if let Some(Some(pic)) = self.s.thumbs.get(path) {
             img(pic.clone())
                 .object_fit(ObjectFit::Cover)
                 .size_full()
@@ -388,40 +399,122 @@ impl Ui<'_, '_> {
         let c = &self.s.cfg;
         let p = self.p;
         let count = c.profiles.len();
-        let index = c.active;
-        let mut controls = row()
-            .gap(px(5.))
-            .child(title(self.t("方案", "Profile")))
-            .child(p.note(format!("{}/{}", index + 1, count)))
+        let sheet = self.s.sheet;
+        let pages = count.div_ceil(PAGE_SIZE);
+        let mut bar = row()
+            .gap(px(6.))
+            .h(px(27.))
+            .flex_none()
+            .child(title(self.t("壁纸方案", "Profiles")))
+            .child(p.note(count.to_string()))
             .child(spacer());
-        if count > 1 {
-            controls = controls
-                .child(self.btn("‹", Cmd::Select((index + count - 1) % count), false))
-                .child(self.btn("›", Cmd::Select((index + 1) % count), false))
-                .child(self.btn(self.t("删除", "Delete"), Cmd::Remove, false));
+        if pages > 1 {
+            bar = bar
+                .child(self.btn("‹", Cmd::Turn((sheet + pages - 1) % pages), false))
+                .child(p.note(format!("{} / {}", sheet + 1, pages)))
+                .child(self.btn("›", Cmd::Turn((sheet + 1) % pages), false));
         }
-        controls = controls.child(self.btn(self.t("＋ 新建", "＋ New"), Cmd::Add, false));
-        col()
-            .gap(px(8.))
-            .child(controls)
-            .child(
-                row()
-                    .gap(px(7.))
-                    .child(p.field(&self.s.name, 220.))
-                    .child(self.btn(self.t("重命名", "Rename"), Cmd::Rename, false)),
-            )
-            .child(p.divider())
-            .child(
-                row()
-                    .w_full()
-                    .gap(px(14.))
-                    .child(self.preview(true))
-                    .child(self.preview(false)),
-            )
-            .child(p.note(self.t(
-                "点击或拖入图片，支持 JPG、PNG、BMP。",
-                "Click or drop a JPG, PNG or BMP file.",
-            )))
+        if count < 50 {
+            bar = bar.child(self.btn(self.t("＋ 新建", "＋ New"), Cmd::Add, false));
+        }
+        let mut list = col().gap(px(6.)).child(bar);
+        for i in visible(count, c.active, sheet) {
+            if i == c.active {
+                let mut editor = row()
+                    .gap(px(6.))
+                    .child(title(self.t("当前", "Active")).text_color(rgb(p.accent)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .rounded_md()
+                            .bg(rgb(p.bg))
+                            .border_1()
+                            .border_color(rgb(p.stroke))
+                            .px(px(5.))
+                            .overflow_hidden()
+                            .child(self.s.name.clone()),
+                    )
+                    .child(self.btn(self.t("重命名", "Rename"), Cmd::Rename, false));
+                if count > 1 {
+                    editor = editor.child(self.btn(self.t("删除", "Delete"), Cmd::Remove, false));
+                }
+                list = list.child(
+                    p.panel()
+                        .gap(px(6.))
+                        .border_color(rgb(p.accent))
+                        .child(editor)
+                        .child(
+                            row()
+                                .w_full()
+                                .gap(px(12.))
+                                .child(self.preview(true))
+                                .child(self.preview(false)),
+                        ),
+                );
+            } else {
+                let profile = &c.profiles[i];
+                let mut card = row()
+                    .gap(px(5.))
+                    .flex_none()
+                    .h(px(50.))
+                    .px(px(6.))
+                    .rounded_lg()
+                    .border_1()
+                    .border_color(rgb(p.stroke))
+                    .bg(rgb(p.card));
+                for path in [&profile.light, &profile.dark] {
+                    let mut slot = row()
+                        .w(px(64.))
+                        .h(px(36.))
+                        .justify_center()
+                        .flex_none()
+                        .bg(rgb(p.rail))
+                        .rounded_md()
+                        .overflow_hidden();
+                    if let Some(Some(pic)) = self.s.thumbs.get(path) {
+                        slot = slot.child(
+                            img(pic.clone())
+                                .size_full()
+                                .object_fit(ObjectFit::Cover)
+                                .rounded_md(),
+                        );
+                    } else {
+                        slot = slot.child(icon("\u{EB9F}").text_color(rgb(p.dim)));
+                    }
+                    card = card.child(slot);
+                }
+                card = card
+                    .child(
+                        title(profile.name.clone())
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .ml(px(6.)),
+                    )
+                    .child(p.note(self.t("选用", "Select")).text_color(rgb(p.accent)))
+                    .child(
+                        icon("\u{E76C}")
+                            .text_size(px(11.))
+                            .mr(px(4.))
+                            .text_color(rgb(p.accent)),
+                    );
+                list = list.child(self.clickable(card, Cmd::Select(i)));
+            }
+        }
+        if sheet == 0 {
+            list = list.child(p.note(self.t(
+                "点击或拖入 JPG、PNG、BMP 图片，应用后生效。",
+                "Click or drop a JPG, PNG or BMP. Apply to activate.",
+            )));
+        } else {
+            list = list.child(row().child(self.btn(
+                self.t("返回当前方案", "Back to current profile"),
+                Cmd::Turn(0),
+                false,
+            )));
+        }
+        list
     }
     fn schedule(&self, light: bool) -> Div {
         let p = self.p;
@@ -614,22 +707,191 @@ impl Ui<'_, '_> {
             )))
             .child(row().child(self.btn(self.t("返回计划  ›", "Schedule  ›"), Cmd::Nav(2), false)))
     }
-    fn more(&self, live: State) -> Div {
+    fn about(&self, live: State) -> Div {
         let p = self.p;
-        let mut v = col()
-            .gap(px(8.))
+        const REPO: &str = "https://github.com/WangShuobin61/Adaptive-dark-wallpaper";
+        const AUTHOR: &str = "https://nllg2026.xyz/";
+        const HISTORY: &str =
+            "https://github.com/WangShuobin61/Adaptive-dark-wallpaper/tree/main/changelog";
+        const GITEE: &str = "https://gitee.com/nllg2002/Adaptive-dark-wallpaper";
+        const ISSUES: &str = "https://github.com/WangShuobin61/Adaptive-dark-wallpaper/issues";
+        const RELEASES: &str = "https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases";
+        let logo = div()
+            .relative()
+            .size(px(42.))
+            .flex_none()
+            .rounded_lg()
+            .bg(rgb(0x18364b))
             .child(
-                row()
-                    .gap(px(8.))
-                    .child(title("AutomaticDarkColor"))
-                    .child(p.note(format!("v{}", VERSION)))
-                    .child(spacer())
-                    .child(p.note("Rust · GPUI · MIT")),
+                div()
+                    .absolute()
+                    .left(px(6.))
+                    .top(px(7.))
+                    .size(px(20.))
+                    .rounded_full()
+                    .bg(rgb(0xffc765)),
             )
             .child(
+                div()
+                    .absolute()
+                    .right(px(6.))
+                    .bottom(px(6.))
+                    .size(px(20.))
+                    .rounded_full()
+                    .bg(rgb(0x87dece)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .right(px(4.))
+                    .bottom(px(12.))
+                    .size(px(17.))
+                    .rounded_full()
+                    .bg(rgb(0x18364b)),
+            );
+        let hero = row()
+            .h(px(73.))
+            .flex_none()
+            .px(px(11.))
+            .gap(px(10.))
+            .bg(rgb(p.card))
+            .rounded_lg()
+            .border_1()
+            .border_color(rgb(p.stroke))
+            .child(logo)
+            .child(
+                col()
+                    .gap(px(4.))
+                    .child(title("AutomaticDarkColor").text_size(px(17.)))
+                    .child(p.note(format!("Full  ·  v{}  ·  Windows x64", VERSION))),
+            )
+            .child(spacer())
+            .child(self.btn(self.t("更新日志", "History"), Cmd::Link(HISTORY), true));
+        let link = |name: &'static str, url| {
+            self.clickable(
+                row()
+                    .flex_1()
+                    .h(px(29.))
+                    .justify_center()
+                    .text_size(px(12.))
+                    .child(name),
+                Cmd::Link(url),
+            )
+        };
+        let tile = |glyph, heading: &'static str, domain: &'static str, url, accent| {
+            col()
+                .min_w_0()
+                .flex_1()
+                .rounded_lg()
+                .overflow_hidden()
+                .border_1()
+                .border_color(rgb(if accent { p.accent } else { p.stroke }))
+                .bg(rgb(if accent { p.tint } else { p.card }))
+                .child(
+                    self.clickable(
+                        row()
+                            .px(px(9.))
+                            .gap(px(8.))
+                            .h(px(56.))
+                            .child(icon(glyph).text_size(px(19.)).text_color(rgb(p.accent)))
+                            .child(col().child(title(heading)).child(p.note(domain)))
+                            .child(spacer())
+                            .child(icon("\u{E8A7}").text_color(rgb(p.dim)).text_size(px(12.))),
+                        Cmd::Link(url),
+                    ),
+                )
+                .child(p.divider())
+        };
+        let sites = row()
+            .flex_none()
+            .gap(px(8.))
+            .child(
+                tile(
+                    "\u{E77B}",
+                    self.t("作者主页", "Author"),
+                    "nllg2026.xyz",
+                    AUTHOR,
+                    true,
+                )
+                .child(
+                    row()
+                        .child(link(self.t("访问主页", "Website"), AUTHOR))
+                        .child(link(self.t("问题反馈", "Issues"), ISSUES)),
+                ),
+            )
+            .child(
+                tile(
+                    "\u{E943}",
+                    self.t("GitHub 仓库", "GitHub"),
+                    "WangShuobin61",
+                    REPO,
+                    false,
+                )
+                .child(
+                    row()
+                        .child(link("Gitee", GITEE))
+                        .child(link(self.t("发行版", "Releases"), RELEASES)),
+                ),
+            );
+        let doc = |glyph, name: &'static str, detail: &'static str, file| {
+            row()
+                .flex_none()
+                .h(px(53.))
+                .gap(px(10.))
+                .px(px(10.))
+                .rounded_lg()
+                .bg(rgb(p.card))
+                .border_1()
+                .border_color(rgb(p.stroke))
+                .child(icon(glyph).text_color(rgb(p.dim)))
+                .child(col().child(title(name)).child(p.note(detail)))
+                .child(spacer())
+                .child(self.btn(self.t("查看", "View"), Cmd::Doc(file), false))
+        };
+        let mut v = col()
+            .gap(px(7.))
+            .child(hero)
+            .child(sites)
+            .child(doc(
+                "\u{E8A5}",
+                self.t("许可证", "License"),
+                self.t("MIT 开源许可证", "MIT License"),
+                "LICENSE",
+            ))
+            .child(doc(
+                "\u{E74C}",
+                self.t("第三方组件", "Components"),
+                "GPUI  ·  chrono  ·  image  ·  windows",
+                "THIRD-PARTY.txt",
+            ))
+            .child(
                 p.panel()
-                    .child(title(self.t("配置文件", "Configuration")))
-                    .child(p.note(config_path().display().to_string()).line_clamp(2))
+                    .child(
+                        row()
+                            .child(title(self.t("配置文件", "Configuration")))
+                            .child(spacer())
+                            .when(live == State::Full, |d| {
+                                d.child(
+                                    self.clickable(
+                                        p.note(self.t("停止后台同步", "Stop worker"))
+                                            .text_color(rgb(p.accent)),
+                                        Cmd::Stop,
+                                    ),
+                                )
+                            }),
+                    )
+                    .child(
+                        p.note({
+                            let path = config_path();
+                            if path.with_file_name("portable.flag").is_file() {
+                                self.t("便携模式  ·  config.toml", "Portable  ·  config.toml")
+                                    .to_string()
+                            } else {
+                                path.display().to_string()
+                            }
+                        })
+                        .truncate(),
+                    )
                     .child(
                         row()
                             .gap(px(6.))
@@ -638,22 +900,11 @@ impl Ui<'_, '_> {
                             .child(self.btn(self.t("导出", "Export"), Cmd::Export, false))
                             .child(self.btn(self.t("撤销修改", "Revert"), Cmd::Revert, false)),
                     ),
-            )
-            .child(p.note(self.t(
-                "仅保存会写入配置。应用会立即启动或更新同步后台。",
-                "Save only writes settings. Apply starts or updates the worker.",
-            )))
-            .child(p.note(self.t(
-                "关闭窗口后，已启动的同步后台会继续运行。",
-                "Closing the window leaves the worker running.",
-            )));
-        if live == State::Full {
-            v = v.child(row().child(self.btn(
-                self.t("停止后台同步", "Stop worker"),
-                Cmd::Stop,
-                false,
-            )))
-        }
+            );
+        v = v.child(p.note(self.t(
+            "关闭设置窗口后，已启动的同步后台会继续运行。",
+            "Closing settings leaves the worker running.",
+        )));
         v
     }
     fn footer(&self, live: State, light: bool) -> Div {
@@ -706,6 +957,7 @@ impl Ui<'_, '_> {
             .h(px(29.))
             .child(caption)
             .hover(|v| v.opacity(0.87))
+            .active(|v| v.opacity(0.68))
             .on_click(self.cx.listener(|s, _, w, cx| s.perform(Cmd::Apply, w, cx)));
         row()
             .h(px(49.))
@@ -753,7 +1005,23 @@ impl Render for Settings {
             1 => ui.profiles(),
             2 => ui.schedule(light),
             3 => ui.location(),
-            _ => ui.more(live),
+            _ => ui.about(live),
+        };
+        let fade = if matches!(
+            self.motion.action,
+            Some(
+                Cmd::Nav(_)
+                    | Cmd::Turn(_)
+                    | Cmd::Select(_)
+                    | Cmd::Add
+                    | Cmd::Remove
+                    | Cmd::Mode(_)
+                    | Cmd::Manual(_)
+            )
+        ) {
+            self.motion.progress
+        } else {
+            1.
         };
         col()
             .size_full()
@@ -769,13 +1037,14 @@ impl Render for Settings {
             .child(tabs)
             .child(
                 div()
-                    .id(("scroll", self.page))
+                    .id(("scroll", self.page * 10 + self.sheet))
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
                     .px(px(16.))
-                    .py(px(13.))
-                    .child(body),
+                    .pt(px(12. + 5. * (1. - fade)))
+                    .pb(px(10.))
+                    .child(body.opacity(0.62 + 0.38 * fade)),
             )
             .child(ui.footer(live, light))
     }

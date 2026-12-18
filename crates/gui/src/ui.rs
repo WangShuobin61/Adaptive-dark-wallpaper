@@ -5,18 +5,32 @@ use chrono::Local;
 use gpui::{Window, prelude::*, *};
 use std::path::PathBuf;
 mod cities;
+mod motion;
 mod views;
+
+const PAGE_SIZE: usize = 5;
+
+fn visible(len: usize, active: usize, page: usize) -> impl Iterator<Item = usize> {
+    std::iter::once(active)
+        .chain((0..len).filter(move |i| *i != active))
+        .skip(page * PAGE_SIZE)
+        .take(PAGE_SIZE)
+}
+
 type Field = Entity<TextInput>;
 const NAV: [(&str, &str); 5] = [
     ("常规", "General"),
     ("壁纸", "Pictures"),
     ("计划", "Schedule"),
     ("位置", "Location"),
-    ("更多", "More"),
+    ("关于", "About"),
 ];
 #[derive(Clone, Copy)]
 enum Cmd {
     Nav(usize),
+    Turn(usize),
+    Link(&'static str),
+    Doc(&'static str),
     Choose(bool),
     ResetPic(bool),
     Mode(Mode),
@@ -58,8 +72,11 @@ pub struct Settings {
     name: Field,
     hold: i64,
     invalid: bool,
-    thumbs: [Option<std::sync::Arc<RenderImage>>; 2],
-    previewed: Option<[PathBuf; 2]>,
+    motion: motion::Motion,
+    sheet: usize,
+    thumbs: std::collections::HashMap<PathBuf, Option<std::sync::Arc<RenderImage>>>,
+    previewed: Option<Vec<PathBuf>>,
+    loading: Option<Task<()>>,
 }
 fn hhmm(m: u16) -> String {
     format!("{:02}:{:02}", m / 60, m % 60)
@@ -108,7 +125,10 @@ impl Settings {
             powers: has_powertoys(),
             hold,
             invalid,
-            thumbs: [None, None],
+            motion: Default::default(),
+            sheet: 0,
+            thumbs: Default::default(),
+            loading: None,
             previewed: None,
         };
         cx.observe_window_appearance(w, |_, _, cx| cx.notify())
@@ -135,27 +155,48 @@ impl Settings {
     }
 
     fn load_thumbs(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        let p = &self.cfg.profiles[self.cfg.active];
-        let paths = [p.dark.clone(), p.light.clone()];
+        let mut paths = Vec::new();
+        for i in visible(self.cfg.profiles.len(), self.cfg.active, self.sheet) {
+            let p = &self.cfg.profiles[i];
+            for path in [&p.light, &p.dark] {
+                if !paths.contains(path) {
+                    paths.push(path.clone());
+                }
+            }
+        }
         if self.previewed.as_ref() == Some(&paths) {
             return;
         }
-        self.previewed = Some(paths.clone());
-        for old in self.thumbs.iter_mut().filter_map(Option::take) {
-            cx.drop_image(old, Some(w));
-        }
-        cx.spawn(async move |this, cx| {
-            for (i, path) in paths.iter().cloned().enumerate() {
-                let preview = cx.background_spawn(async move { thumbnail(&path) }).await;
-                let _ = this.update(cx, |s, cx| {
-                    if s.previewed.as_ref() == Some(&paths) {
-                        s.thumbs[i] = preview;
-                        cx.notify();
-                    }
-                });
+        self.thumbs.retain(|path, pic| {
+            if self.previewed.is_some() && paths.contains(path) {
+                return true;
             }
-        })
-        .detach();
+            if let Some(old) = pic.take() {
+                cx.drop_image(old, Some(w));
+            }
+            false
+        });
+        self.previewed = Some(paths.clone());
+        paths.retain(|path| !self.thumbs.contains_key(path));
+        self.loading = Some(cx.spawn(async move |this, cx| {
+            for path in paths {
+                let (path, preview) = cx
+                    .background_spawn(async move {
+                        let pic = thumbnail(&path);
+                        (path, pic)
+                    })
+                    .await;
+                if this
+                    .update(cx, |s, cx| {
+                        s.thumbs.insert(path, preview);
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }));
     }
     fn zh(&self) -> bool {
         match self.cfg.language.as_str() {
@@ -245,6 +286,14 @@ impl Settings {
         self.status = String::new();
         if let Err(e) = self.act(a, w, cx) {
             notice("AutomaticDarkColor", &e);
+        } else {
+            if matches!(
+                a,
+                Cmd::Select(_) | Cmd::Add | Cmd::Remove | Cmd::Nav(1) | Cmd::Import | Cmd::Revert
+            ) {
+                self.sheet = 0;
+            }
+            self.animate(a, w, cx);
         }
         cx.notify()
     }
@@ -253,6 +302,23 @@ impl Settings {
         let idx = self.cfg.active;
         match a {
             Nav(n) => self.page = n,
+            Turn(n) => self.sheet = n.min((self.cfg.profiles.len() - 1) / PAGE_SIZE),
+            Link(url) => cx.open_url(url),
+            Doc(name) => {
+                let path = std::env::current_exe()
+                    .map_err(|e| e.to_string())?
+                    .with_file_name(name);
+                if !path.is_file() {
+                    return Err(format!("{} {name}", self.t("缺少文件", "File missing")));
+                }
+                let editor = PathBuf::from(std::env::var_os("SystemRoot").ok_or("SystemRoot")?)
+                    .join("System32")
+                    .join("notepad.exe");
+                std::process::Command::new(editor)
+                    .arg(path)
+                    .spawn()
+                    .map_err(|e| e.to_string())?;
+            }
             Language(v) => self.cfg.language = v.into(),
             Mode(mode) => {
                 self.cfg.mode = mode;
@@ -556,6 +622,24 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::parse_time;
+    #[test]
+    fn pagination() {
+        for n in 1..=50_usize {
+            for active in 0..n {
+                let rows: Vec<_> = (0..n.div_ceil(super::PAGE_SIZE))
+                    .flat_map(|page| super::visible(n, active, page))
+                    .collect();
+                assert_eq!(rows[0], active);
+                assert!(
+                    rows[1..]
+                        .iter()
+                        .copied()
+                        .eq((0..n).filter(|&i| i != active))
+                );
+                assert_eq!(super::visible(n, active, 0).count(), n.min(5));
+            }
+        }
+    }
     #[test]
     fn time_input() {
         assert_eq!(parse_time("7:30"), Some(450));

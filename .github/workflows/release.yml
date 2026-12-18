@@ -8,7 +8,7 @@ on:
       verify_version:
         description: "Read-only check of credentials and an existing release (X.Y.Z)"
         required: true
-        default: '1.0.0'
+        default: '1.1.0'
         type: string
 
 permissions: {}
@@ -54,7 +54,7 @@ jobs:
         env:
           VERSION: ${{ inputs.verify_version }}
         run: python3 scripts/ReleaseCI.py verify "$VERSION"
-      - name: Publish and compare both editions on both hosts
+      - name: Publish and compare selected editions on both hosts
         if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}

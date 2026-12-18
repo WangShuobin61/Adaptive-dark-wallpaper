@@ -19,7 +19,12 @@ try {
     }
     if (!$LiteOnly -and !$env:GPUI_FXC_PATH) { $env:GPUI_FXC_PATH = (Get-Command fxc.exe -ErrorAction Stop).Source }
     $tag = 'v'+(Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
-    $packages = @('-p','adc-lite')
+    $liteVersion = Select-String -Path crates/lite/Cargo.toml -Pattern '^version = "([^"]+)"'
+    $liteTag = if ($liteVersion) { 'v'+$liteVersion.Matches.Groups[1].Value } else { $tag }
+    $fullOnly = !$LiteOnly -and $tag -ne $liteTag
+    if ($LiteOnly) { $tag = $liteTag }
+    $packages = @()
+    if (!$fullOnly) { $packages += @('-p','adc-lite') }
     $testPackages = @('-p','adc-lite','-p','adc-core')
     if (!$LiteOnly) { $packages+=@('-p','adc-engine');$testPackages=@('--workspace') }
     if (!$SkipTests) {
@@ -37,6 +42,7 @@ try {
     $archives=@()
     foreach ($edition in @('Lite','Full')) {
         if ($LiteOnly -and $edition -eq 'Full') {continue}
+        if ($fullOnly -and $edition -eq 'Lite') {continue}
         $dir = Join-Path $dest $edition
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $items=@('LICENSE','README.md','README_EN.md','THIRD-PARTY.txt')
@@ -72,6 +78,7 @@ try {
     $archives | ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_).Hash.ToLower(),[IO.Path]::GetFileName($_) } | Set-Content -LiteralPath (Join-Path $dest 'SHA256SUMS.txt') -Encoding ascii
     $verify = @('-X','utf8','scripts\Verify.py')
     if ($LiteOnly) { $verify += '--lite' }
+    if ($fullOnly) { $verify += '--full' }
     python.exe @verify
     if ($LASTEXITCODE) {throw 'Release verification failed'}
     Get-Item -LiteralPath $archives | Select-Object Name,Length

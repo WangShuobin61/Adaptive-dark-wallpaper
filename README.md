@@ -1,23 +1,25 @@
 # AutomaticDarkColor
 
-[English](README_EN.md) · [配置参考](docs/configuration.md) · [开发与测试](CONTRIBUTING.md) · [更新记录](CHANGELOG.md)
+[English](README_EN.md) · [配置参考](docs/configuration.md) · [开发与测试](CONTRIBUTING.md) · [更新记录](changelog/README.md)
 
 让 Windows 的系统主题、应用外观和桌面壁纸一起切换。可按日出日落或指定时间自动运行，也可以只让壁纸跟随系统。
 
 Rust · GPUI · Windows x64 · MIT
 
-| 常规 | 壁纸方案 | 日出日落 |
+| 常规 | 壁纸方案 | 关于 |
 | --- | --- | --- |
-| ![常规](docs/screenshots/general.jpg) | ![壁纸](docs/screenshots/pictures.jpg) | ![计划](docs/screenshots/schedule.jpg) |
+| ![常规](docs/screenshots/general.png) | ![壁纸](docs/screenshots/pictures.png) | ![关于](docs/screenshots/about.png) |
+
+从 **关于 → 更新日志** 查看版本历史。同页可访问作者主页、仓库及反馈入口，或打开随包提供的许可证与组件声明。
 
 ## 选择版本
 
 **想让 Windows 自己按日出日落切换主题，选 Full。** 已在用 PowerToys Light Switch，或习惯手动切换系统主题，只想让壁纸跟着换，选 Lite。两个版本都可独立运行，无需安装 PowerToys。
 
-| Windows x64 · 1.0.0 | GitHub | Gitee 国内下载 |
+| Windows x64 | GitHub | Gitee 国内下载 |
 | --- | --- | --- |
-| Full 完整版 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) |
-| Lite 极简版 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
+| Full 完整版 1.1.0 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.1.0/AutomaticDarkColor-v1.1.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/v1.1.0/AutomaticDarkColor-v1.1.0-windows-x64.zip) |
+| Lite 极简版 1.0.0 | [下载 ZIP](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) | [下载 ZIP](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) |
 | 发行说明与 SHA-256 | [GitHub Releases](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases) | [Gitee Releases](https://gitee.com/nllg2002/Adaptive-dark-wallpaper/releases) |
 
 同一版本在两个平台使用相同的 ZIP 和 `SHA256SUMS.txt`，任选一处下载即可。
@@ -31,7 +33,7 @@ Rust · GPUI · Windows x64 · MIT
 | 固定时间 | 自定义浅色、深色时间，可跨午夜 | 无内置计划 |
 | 手动覆盖计划 | 到下次切换、30 分钟、1 小时、2 小时或持续覆盖 | 直接跟随 Windows 的手动切换 |
 | 静态图片 | JPG、PNG、BMP，支持预览、点选和拖放 | JPG、PNG、BMP，通过两个路径参数指定 |
-| 壁纸方案 | 最多 50 组，可命名和切换 | 每次启动指定一组 |
+| 壁纸方案 | 最多 50 组，每页 5 组，当前置顶 | 每次启动指定一组 |
 | 设置与托盘 | 中英文 GPUI 窗口，托盘图标可选 | 无设置窗口和托盘图标 |
 | 配置管理 | TOML、导入导出、备份、便携模式 | 命令行参数或计划任务参数 |
 | 登录时启动 | 在「常规」页开启 | 随包提供安装、更新和卸载任务的脚本 |
@@ -40,7 +42,7 @@ Rust · GPUI · Windows x64 · MIT
 
 两个版本共用单实例锁，同一时间只运行一个后台。跟随系统时，仅修改应用颜色不会换图。两版都使用一张静态壁纸覆盖所有显示器，默认从本机读取 Windows 自带图片。
 
-## 资源占用
+## 资源占用（1.0.0 实测）
 
 | Windows x64 本机实测 | Full 完整版 | Lite 极简版 |
 | --- | ---: | ---: |
@@ -57,7 +59,7 @@ Rust · GPUI · Windows x64 · MIT
 ## 完整版上手
 
 1. 保持两个 EXE 在同一目录，打开 **AutomaticDarkColor.exe**。首次打开默认跟随 Windows，不会立即改动桌面。
-2. 在 **壁纸** 页点击或拖放 JPG、PNG、BMP 图片。可以新建多套方案，用左右箭头选择。
+2. 在 **壁纸** 页点击或拖放 JPG、PNG、BMP 图片。每页最多显示 5 组，用左右箭头翻页。点选一组后，它会回到第一页顶部，点击 **应用** 后生效。
 3. 在 **计划** 页选择 **日出日落**，到 **位置** 页选择城市、输入经纬度，或主动请求一次 Windows 定位。也可以选 **定时** 并填写两个 24 小时时间。
 4. 在 **常规** 页选择要控制的系统主题、应用主题和桌面壁纸。点击 **应用** 启动或更新当前后台。**仅保存** 会写入下次启动使用的配置。
 5. 如需每次登录运行，保存后开启 **登录时自动启动完整版**。登录任务单独管理。关闭设置窗口会释放图形界面，后台继续同步。
@@ -96,7 +98,7 @@ Rust · GPUI · Windows x64 · MIT
 
 ## 停止与卸载
 
-完整版先关闭登录启动，再到 **更多** 页停止同步后台，退出窗口后删除解压目录。如需清除配置，再删除个人配置文件夹。Lite 版在原解压目录执行 `.\Uninstall.ps1`，再删除文件。卸载保留桌面当前主题和图片。
+完整版先关闭登录启动，再到 **关于** 页停止同步后台，退出窗口后删除解压目录。如需清除配置，再删除个人配置文件夹。Lite 版在原解压目录执行 `.\Uninstall.ps1`，再删除文件。卸载保留桌面当前主题和图片。
 
 ## 构建
 

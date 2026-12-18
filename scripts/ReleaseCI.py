@@ -18,6 +18,18 @@ STABLE = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 DIST = Path("dist")
 
 
+def full_only(version, ref=None):
+    """A pinned, different Lite version keeps the existing Lite release intact."""
+    path = "crates/lite/Cargo.toml"
+    data = rel.command("git", "show", f"{ref}:{path}") if ref else Path(path).read_text(encoding="utf8")
+    lite = tomllib.loads(data)["package"]["version"]
+    if lite == {"workspace": True} or lite == version:
+        return False
+    if not isinstance(lite, str) or not re.fullmatch(STABLE, lite):
+        raise ValueError("Unexpected Lite version")
+    return True
+
+
 def tag_release():
     """One explicit local release command. Only create new tags on the existing main."""
     if rel.command("git", "branch", "--show-current").strip() != "main" or rel.command(
@@ -27,7 +39,7 @@ def tag_release():
     version = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf8"))["workspace"]["package"]["version"]
     if not re.fullmatch(STABLE, version):
         raise ValueError("Expected a stable Cargo version")
-    tags = [f"lite-v{version}", f"v{version}"]
+    tags = [f"v{version}"] if full_only(version) else [f"lite-v{version}", f"v{version}"]
     for site in (rel.GITEE, rel.GITHUB):
         refs = rel.command("git", "ls-remote", site + ".git", "refs/heads/main",
                            *[f"refs/tags/{tag}" for tag in tags])
@@ -43,7 +55,7 @@ def tag_release():
                     raise ValueError(f"Update release links in {name}")
     rel.command("git", "push", "--atomic", rel.GITEE + ".git",
                 *[f"{head}:refs/tags/{tag}" for tag in tags])
-    print("Submitted both tags for release:", version, head)
+    print("Submitted release tags:", *tags, head)
 
 
 def check_auth():
@@ -88,19 +100,19 @@ def validate_run(run):
     return run["head_branch"][1:], run["head_sha"]
 
 
-def stage(data, digest, version):
+def stage(data, digest, version, only=False):
     if "sha256:" + hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Windows artifact digest mismatch")
     names = {f"AutomaticDarkColor{suffix}-v{version}-windows-x64.zip"
-             for suffix in ("", "-Lite")} | {rel.SUMS}
+             for suffix in (("",) if only else ("", "-Lite"))} | {rel.SUMS}
     with ZipFile(io.BytesIO(data)) as archive:
-        if (len(archive.namelist()) != 3 or set(archive.namelist()) != names or
+        if (len(archive.namelist()) != len(names) or set(archive.namelist()) != names or
                 any(f.file_size > 100_000_000 for f in archive.infolist())):
             raise ValueError("Unexpected Windows artifact contents")
         DIST.mkdir(exist_ok=True)
         for name in names:
             (DIST / name).write_bytes(archive.read(name))
-    rel.packages(version, DIST)
+    rel.packages(version, DIST, only)
 
 
 def prepare(run_id):
@@ -120,14 +132,15 @@ def prepare(run_id):
     archive_id = int(artifact["id"])
     archive = subprocess.check_output(
         ["gh", "api", f"repos/{rel.GH}/actions/artifacts/{archive_id}/zip"], timeout=150)
-    stage(archive, artifact["digest"], version)
-    (DIST / "source.json").write_text(json.dumps([version, commit]), encoding="ascii")
+    only = full_only(version, commit)
+    stage(archive, artifact["digest"], version, only)
+    (DIST / "source.json").write_text(json.dumps([version, commit, only]), encoding="ascii")
     print("Verified build", archive_id, version, commit)
 
 
 def publish():
-    version, commit = json.loads((DIST / "source.json").read_text(encoding="ascii"))
-    items = rel.packages(version, DIST)
+    version, commit, only = json.loads((DIST / "source.json").read_text(encoding="ascii"))
+    items = rel.packages(version, DIST, only)
     for attempt in range(6):
         try:
             remote = rel.common_commit(items)
@@ -147,7 +160,8 @@ def verify(version, items=None):
         raise ValueError("Expected X.Y.Z")
     if items is None:
         DIST.mkdir(exist_ok=True)
-        for lite in (True, False):
+        only = full_only(version, "refs/tags/v" + version)
+        for lite in ((False,) if only else (True, False)):
             tag = ("lite-v" if lite else "v") + version
             name = f"AutomaticDarkColor{'-Lite' if lite else ''}-v{version}-windows-x64.zip"
             for filename in (name, rel.SUMS):
@@ -156,7 +170,7 @@ def verify(version, items=None):
                 if file.exists() and file.read_bytes() != data:
                     raise ValueError("Conflicting checksum manifests or local files")
                 file.write_bytes(data)
-        items = rel.packages(version, DIST)
+        items = rel.packages(version, DIST, only)
     print("Verified source", rel.common_commit(items))
     for site in (rel.GITHUB, rel.GITEE):
         for tag, (_, _, paths) in items.items():

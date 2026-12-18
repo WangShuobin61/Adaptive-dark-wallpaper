@@ -43,7 +43,7 @@ def read(url):
             time.sleep(2 ** attempt)
 
 
-def packages(version, folder):
+def packages(version, folder, full_only=False):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Expected a stable version such as 1.0.0")
     rows = {}
@@ -53,7 +53,7 @@ def packages(version, folder):
             raise ValueError("Duplicate checksum")
         rows[name] = digest
     result = {}
-    for lite in (True, False):
+    for lite in ((False,) if full_only else (True, False)):
         tag = ("lite-v" if lite else "v") + version
         label = f"Lite {version} · 极简版" if lite else f"Full {version} · 完整版"
         name = f"AutomaticDarkColor{'-Lite' if lite else ''}-v{version}-windows-x64.zip"
@@ -67,6 +67,10 @@ def packages(version, folder):
                 raise ValueError(f"Unexpected package {name}")
         body = ("通过注册表事件跟随 Windows 系统主题，解压后运行 Sync-ThemeWallpaper.exe。"
                 if lite else "支持日出日落和固定时间调度。保留两个 EXE 在同一目录，运行 AutomaticDarkColor.exe。")
+        notes = Path("changelog") / f"{version}.md"
+        if not lite and notes.is_file():
+            body += "\n\n" + notes.read_text(encoding="utf8").strip()
+            body += f"\n\n[历史更新日志]({GITHUB}/tree/main/changelog)"
         body += f"\n\nWindows x64 · {name}\n\nSHA-256\n\n    {digest}\n"
         result[tag] = ("AutomaticDarkColor " + label, body, [path, folder / SUMS])
     if rows:
@@ -85,7 +89,7 @@ def common_commit(tags):
                 raise ValueError(f"Missing {site} tag {tag}")
             commits.add(refs.get(ref + "^{}", refs[ref]))
     if len(commits) != 1:
-        raise ValueError("The four remote tags must identify a single source commit")
+        raise ValueError("The remote release tags must identify a single source commit")
     return commits.pop()
 
 
@@ -133,7 +137,12 @@ def publish(items, commit):
     for tag, (title, notes, paths) in items.items():
         for site in (GITEE, GITHUB):
             if site == GITEE:
-                current = json.loads(read(f"{GITEE_API}/tags/{tag}"))
+                try:
+                    current = json.loads(read(f"{GITEE_API}/tags/{tag}"))
+                except error.HTTPError as exc:
+                    if exc.code != 404:
+                        raise
+                    current = None
             elif tag in gh_tags:
                 current = json.loads(gh("release", "view", tag, "--json",
                                         "tagName,assets,isDraft,isPrerelease"))
@@ -174,8 +183,9 @@ def main():
     parser.add_argument("version")
     parser.add_argument("--dir", type=Path, default=Path("dist"))
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--full-only", action="store_true")
     args = parser.parse_args()
-    items = packages(args.version, args.dir.resolve())
+    items = packages(args.version, args.dir.resolve(), args.full_only)
     commit = common_commit(items)
     print("Verified source", commit, flush=True)
     if args.publish:
