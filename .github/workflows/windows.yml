@@ -1,39 +1,66 @@
-name: Windows x64
+name: Publish verified Full and Lite 1.0.0
 on:
   push:
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+    branches: [codex/release-1.0.0]
+permissions: {}
 jobs:
-  build:
-    runs-on: windows-2025
+  release:
+    if: github.repository == 'WangShuobin61/Adaptive-dark-wallpaper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: write
     env:
-      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
-      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      GH_REPO: WangShuobin61/Adaptive-dark-wallpaper
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: 52ff4e448f9dc069dc47d3f7ed485e645272c0c1
     steps:
-      - uses: actions/checkout@v4
-      - name: Install stable Rust
-        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
-      - name: Build and test
-        shell: pwsh
+      - name: Check source, tags, CI archive and package checksums
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
-          rustup default stable
-          cargo fmt --all --check
-          if ($LASTEXITCODE) { exit 1 }
-          cargo clippy --locked --release --workspace --all-targets -- -D warnings
-          if ($LASTEXITCODE) { exit 1 }
-          .\scripts\Build.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-x64
-          path: |
-            dist/*.zip
-            dist/SHA256SUMS.txt
-          if-no-files-found: error
+          set -euo pipefail
+          for tag in lite-v1.0.0 v1.0.0; do
+            test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE"
+            if gh release view "$tag" > /dev/null 2>&1; then echo "Already released $tag"; exit 1; fi
+          done
+          test "$(gh api "repos/$GH_REPO/actions/runs/50280369026" --jq '.head_sha + "-" + .conclusion')" = "$SOURCE-success"
+          gh api "repos/$GH_REPO/actions/artifacts/17220481941/zip" > ci.zip
+          echo 'ff1fa9b49b8139952009017eb6593c97e727b7179cde8d023b5af7ba10e41abd  ci.zip' | sha256sum -c -
+          unzip -q ci.zip
+          sha256sum -c SHA256SUMS.txt
+          for file in AutomaticDarkColor{,-Lite}-v1.0.0-windows-x64.zip; do
+            unzip -tq "$file"
+            sha256sum "$file"
+          done
+      - name: Publish Lite and Full from the same tested build
+        shell: bash
+        run: |
+          set -euo pipefail
+          publish() {
+            local tag="$1" file="$2" title="$3" latest="$4" digest
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            cat > notes.md
+            printf '\n### Windows x64\n\n请下载下方的 `%s`。程序未签名。两个版本共用单实例锁，选择一个运行即可。\n\nSHA-256\n```text\n%s\n```\n\n[功能与资源占用对比](https://github.com/%s/blob/%s/README.md) · [Windows 构建与测试](https://github.com/%s/actions/runs/50280369026)\n' "$file" "$digest" "$GH_REPO" "$SOURCE" "$GH_REPO" >> notes.md
+            gh release create "$tag" "$file" SHA256SUMS.txt --verify-tag --title "$title" --notes-file notes.md --latest="$latest"
+            gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url --jq '{tagName,isDraft,isPrerelease,url,assets:[.assets[]|{name,size,digest}]}'
+            gh release download "$tag" --pattern "$file" --dir "check-$tag"
+            cmp "$file" "check-$tag/$file"
+            echo "Download verified $file $digest"
+          }
+          publish lite-v1.0.0 AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip 'AutomaticDarkColor Lite 1.0.0 · 极简版' false <<'LITE'
+          已有 PowerToys Light Switch 或习惯手动切换 Windows 主题时，使用 Lite 同步两张壁纸即可。
+
+          - 通过注册表事件跟随系统深浅色，正常等待时不轮询。仅改变应用颜色不会换图。
+          - 解压后运行 `Sync-ThemeWallpaper.exe`，默认读取 Windows 自带壁纸。可用 `-LightWallpaper` 和 `-DarkWallpaper` 指定图片绝对路径。
+          - 如需登录启动，先退出手动实例，再在解压目录用 PowerShell 运行 `.\Install.ps1`。移除任务用 `.\Uninstall.ps1`。
+          - 本机短时采样的后台工作集约 6.67 MiB，私有提交约 1.21 MiB。
+          LITE
+          publish v1.0.0 AutomaticDarkColor-v1.0.0-windows-x64.zip 'AutomaticDarkColor Full 1.0.0 · 完整版' true <<'FULL'
+          按日出日落、固定时间或手动选择，同步 Windows 系统主题、应用外观和桌面壁纸。无需安装 PowerToys。
+
+          - 解压后保留两个 EXE 在同一目录，运行 `AutomaticDarkColor.exe`。
+          - 在「位置」选择城市或输入经纬度，在「计划」选择日出日落，点击「应用」。已有其他调度工具时建议选择「跟随系统」。
+          - 支持中英文设置、壁纸预览、多套方案、临时覆盖和可选的托盘与登录启动。
+          - 关窗后只保留后台。本机短时采样的后台工作集约 9.61 MiB，私有提交约 1.48 MiB。
+          FULL
