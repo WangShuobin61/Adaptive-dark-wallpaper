@@ -1,6 +1,8 @@
 name: Windows x64
 on:
   push:
+    branches: ['**']
+    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
 
@@ -15,6 +17,8 @@ jobs:
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@v4
+      - name: Test release safety checks
+        run: python -B -X utf8 -m unittest discover -s scripts -p 'test_release*.py'
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - name: Build and test

@@ -1,0 +1,62 @@
+name: Publish Full and Lite
+on:
+  workflow_run:
+    workflows: ["Windows x64"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      verify_version:
+        description: "Read-only check of credentials and an existing release (X.Y.Z)"
+        required: true
+        default: '1.0.0'
+        type: string
+
+permissions: {}
+
+jobs:
+  release:
+    if: >-
+      github.repository == 'WangShuobin61/Adaptive-dark-wallpaper' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    environment: dual-release
+    timeout-minutes: 20
+    concurrency:
+      group: publish-${{ github.event.workflow_run.head_branch || inputs.verify_version }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check out only the trusted default branch revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare a verified release from the successful tag build
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/ReleaseCI.py prepare "$RUN_ID"
+      - name: Check Gitee access without writing a release
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: python3 scripts/ReleaseCI.py auth
+      - name: Verify an existing version without changing it
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.verify_version }}
+        run: python3 scripts/ReleaseCI.py verify "$VERSION"
+      - name: Publish and compare both editions on both hosts
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: python3 scripts/ReleaseCI.py publish
