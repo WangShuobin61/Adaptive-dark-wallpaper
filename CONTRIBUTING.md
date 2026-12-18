@@ -21,4 +21,4 @@ Do not commit task exports, binaries, custom wallpapers, paths, coordinates or d
 
 ## Stable releases
 
-Publish Full and Lite to both GitHub and Gitee using the same two ZIPs and checksum manifest. See the [release checklist](docs/releases.md). Run `python -B scripts/test_release.py` for offline tests. Use `python scripts/Release.py X.Y.Z --dir dist/published-X.Y.Z` to verify both hosts. Add `--publish` to create missing releases and upload missing assets with GitHub CLI and the Gitee API.
+Run `python -B -m unittest discover -s scripts -p "test_release*.py"` before release. From a clean main branch synced to both sites, `python scripts/ReleaseCI.py tag` pushes both stable tags and triggers publication. The trusted main-branch workflow uses the single Windows tag build, publishes both editions to both hosts and verifies every attachment. Manual workflow dispatch checks credentials and existing downloads without publishing. See the [release checklist and recovery instructions](docs/releases.md).
