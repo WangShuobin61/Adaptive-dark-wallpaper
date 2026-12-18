@@ -12,16 +12,41 @@ Rust · GPUI · Windows x64 · MIT
 
 ## 选择版本
 
-| | Full 完整版 | Lite 极简版 |
-| --- | --- | --- |
-| 适用场景 | 一个工具管理主题和壁纸 | 已有系统主题切换方案，只需同步图片 |
-| 调度 | 日出日落、固定时间、手动、跟随 Windows | 跟随 Windows 系统模式 |
-| 设置方式 | 中英文 GPUI 窗口，文件拖放，多套方案 | 两个可选的绝对路径参数 |
-| 常驻程序 | `AutomaticDarkColor-Worker.exe` | `Sync-ThemeWallpaper.exe` |
-| 登录启动 | 常规页开关 | 可选安装脚本 |
-| PowerToys | 无需安装 | 无需安装 |
+**想让 Windows 自己按日出日落切换主题，选 Full。** 已在用 PowerToys Light Switch，或习惯手动切换系统主题，只想让壁纸跟着换，选 Lite。两个版本都可独立运行，无需安装 PowerToys。
 
-从项目的 Releases 下载对应的 Windows x64 ZIP，解压到准备长期保留的位置。自行构建的成品位于 `dist/Full` 和 `dist/Lite`。Windows 自带壁纸从本机读取，发行包不包含这些图片。
+[下载 Full 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/v1.0.0/AutomaticDarkColor-v1.0.0-windows-x64.zip) · [下载 Lite 1.0.0](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases/download/lite-v1.0.0/AutomaticDarkColor-Lite-v1.0.0-windows-x64.zip) · [发布说明与校验值](https://github.com/WangShuobin61/Adaptive-dark-wallpaper/releases)
+
+| 功能 | Full 完整版 | Lite 极简版 |
+| --- | --- | --- |
+| 系统深浅色变化后换图 | 支持，选择「跟随系统」 | 支持，启动后自动跟随 |
+| 独立控制主题 | 可分别切换 Windows 系统、应用和壁纸 | 只换壁纸，不修改主题 |
+| 日出日落 | 离线计算，日出和日落可各自提前或推迟最多 3 小时 | 由外部工具切换系统主题 |
+| 位置来源 | 内置城市、手动经纬度、按需请求 Windows 定位 | 无需位置 |
+| 固定时间 | 自定义浅色、深色时间，可跨午夜 | 无内置计划 |
+| 手动覆盖计划 | 到下次切换、30 分钟、1 小时、2 小时或持续覆盖 | 直接跟随 Windows 的手动切换 |
+| 静态图片 | JPG、PNG、BMP，支持预览、点选和拖放 | JPG、PNG、BMP，通过两个路径参数指定 |
+| 壁纸方案 | 最多 50 组，可命名和切换 | 每次启动指定一组 |
+| 设置与托盘 | 中英文 GPUI 窗口，托盘图标可选 | 无设置窗口和托盘图标 |
+| 配置管理 | TOML、导入导出、备份、便携模式 | 命令行参数或计划任务参数 |
+| 登录时启动 | 在「常规」页开启 | 随包提供安装、更新和卸载任务的脚本 |
+| 后台运行 | 注册表事件，按计划设置定时器 | 注册表事件，正常等待时不轮询 |
+| 解压后启动 | `AutomaticDarkColor.exe`，保留同目录的后台程序 | `Sync-ThemeWallpaper.exe`，可单独运行 |
+
+两个版本共用单实例锁，同一时间只运行一个后台。跟随系统时，仅修改应用颜色不会换图。两版都使用一张静态壁纸覆盖所有显示器，默认从本机读取 Windows 自带图片。
+
+## 资源占用
+
+| Windows x64 本机实测 | Full 完整版 | Lite 极简版 |
+| --- | ---: | ---: |
+| 1.0.0 下载包（约） | 4.33 MiB | 138 KiB |
+| 后台程序文件大小 | 633 KiB | 323.5 KiB |
+| 后台工作集 | 9.61 MiB | 6.67 MiB |
+| 后台私有提交 | 1.48 MiB | 1.21 MiB |
+| 空闲 4 秒内新增 CPU 时间 | 0 ms | 0 ms |
+
+两版在同一台电脑上分开运行，表中内存只计后台。工作集包含共享页面，私有提交表示进程独占的已提交内存，两者不能相加。Full 打开设置并浏览壁纸预览时，界面进程单独采样的私有提交约为 27 MiB，关窗后该进程退出。
+
+这是开发期间的短时样本。0 ms 表示采样窗口内未测到 CPU 时间增加，切换主题或解码图片时仍会使用 CPU。实际占用随系统、显卡和图片大小变化。1 MiB = 1,024 KiB。
 
 ## 完整版上手
 
